@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bf20533edccced49ba910516f897e2b, type: 3}
+  m_Name: Mountains
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainData
+  terrainType: 2
+  terrainName: Hory
+  terrainIcon: {fileID: 21300000, guid: f4915186fc897534cb2683eb6f98e19d, type: 3}
+  description: 
+  bonuses: dobry3
+  penalties: "\u0161patny3"
+  generalEffects:
+    effects: []
+  attackEffects:
+    effects:
+    - effectName: "Vice z\xEDskan\xFDch zku\u0161en\xFDch voj\xE1ku"
+      effectType: 4
+      category: 0
+      valueType: 0
+      value: 1
+    - effectName: Postich k bitve
+      effectType: 1
+      category: 1
+      valueType: 0
+      value: 1
+  defenseEffects:
+    effects:
+    - effectName: "Bonus k obran\u011B"
+      effectType: 1
+      category: 0
+      valueType: 0
+      value: 1
+    - effectName: "Vice zran\u011Bnich"
+      effectType: 7
+      category: 1
+      valueType: 0
+      value: 1

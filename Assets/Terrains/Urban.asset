@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bf20533edccced49ba910516f897e2b, type: 3}
+  m_Name: Urban
+  m_EditorClassIdentifier: Assembly-CSharp::TerrainData
+  terrainType: 3
+  terrainName: "M\u011Bsto"
+  terrainIcon: {fileID: 21300000, guid: deddab58a0ff4134687ea23803a35db2, type: 3}
+  description: 
+  bonuses: dobry6
+  penalties: "\u0161patny6"
+  generalEffects:
+    effects:
+    - effectName: "Efekt sku\u0161en\xFDch voj\xE1ku"
+      effectType: 6
+      category: 0
+      valueType: 0
+      value: 1
+    - effectName: Dzerce
+      effectType: 4
+      category: 1
+      valueType: 0
+      value: 1
+  attackEffects:
+    effects: []
+  defenseEffects:
+    effects: []
