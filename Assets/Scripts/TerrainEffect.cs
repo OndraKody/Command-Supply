@@ -26,7 +26,10 @@ public enum TerrainEffectType
 
     // Nové (vždy až na konec!)
     WoundedModifier,
-    DesertionModifier
+    DesertionModifier,
+    
+    DeadModifier,             // více/méně padlých (%)
+    OrdinaryPowerModifier     // síla obyčejného vojáka (základ 1)
 }
 
 [Serializable]

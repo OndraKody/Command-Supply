@@ -49,8 +49,7 @@ public class BattleManager : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float pyrrhicVeteranRate = 0.02f;
     [SerializeField, Range(0f, 1f)] private float victoryVeteranRate = 0.04f;
     [SerializeField, Range(0f, 1f)] private float crushingVeteranRate = 0.06f;
-    [Header("Dočasný test (smažeme při tvorbě UI)")]
-    [SerializeField] private SupportCardData debugCard;
+    
     private struct TroopOutcome
     {
         public int Survivors;
@@ -426,8 +425,7 @@ public bool ConfirmBattle(
         return false;
     }
     // Karta použitá v bitvě (z panelu, jinak dočasná testovací).
-    SupportCardData cardToUse =
-        supportCard != null ? supportCard : debugCard;
+    SupportCardData cardToUse = supportCard;
 
     // Karta musí být hráčova a nesmí se obnovovat.
     if (cardToUse != null &&
@@ -541,8 +539,14 @@ private void ResolveBattle(BattleData battle)
         TerrainEffectType.CharacterModifier,
         terrainEffects, cardEffects);
 
+    // Síla obyčejného vojáka (základ 1, karta ji může zvýšit).
+    float ordinaryPower = ApplyModifiers(
+        1f,
+        TerrainEffectType.OrdinaryPowerModifier,
+        terrainEffects, cardEffects);
+
     float playerPower =
-        battle.OrdinarySoldiersSent +
+        battle.OrdinarySoldiersSent * ordinaryPower +
         battle.ExperiencedSoldiersSent * experiencedPower +
         effectiveMilitary * 1.5f;
 
@@ -591,11 +595,16 @@ private void ResolveBattle(BattleData battle)
     // ==================================
 
     GetCasualtyRates(
+        
         result,
         out float deadRate,
         out float woundedRate,
         out float veteranRate
     );
+    deadRate = ApplyRateModifiers(
+        deadRate,
+        TerrainEffectType.DeadModifier,
+        terrainEffects, cardEffects);
 
     woundedRate = ApplyRateModifiers(
         woundedRate,

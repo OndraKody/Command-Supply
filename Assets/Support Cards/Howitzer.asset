@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6b25754d6a7d5443a629bcb3f1e2296, type: 3}
+  m_Name: Howitzer
+  m_EditorClassIdentifier: Assembly-CSharp::SupportCardData
+  cardName: Houfnice
+  cardImage: {fileID: 0}
+  lore: "neco o houfnic\xEDch"
+  description: "Bonus k s\xEDle 12%"
+  cooldownDays: 8
+  generalEffects:
+    effects: []
+  bonusTerrains:
+  - {fileID: 11400000, guid: 8c243b634717c27429c3da467d9250fe, type: 2}
+  - {fileID: 11400000, guid: cfad11b3863edaa45ab31cafc45688bf, type: 2}
+  terrainEffects:
+    effects:
+    - effectName: "Bonus k s\xEDle"
+      effectType: 1
+      category: 0
+      valueType: 0
+      value: 12

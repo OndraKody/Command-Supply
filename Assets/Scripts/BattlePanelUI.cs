@@ -33,6 +33,15 @@ public class BattlePanelUI : MonoBehaviour
     [SerializeField] private ArmyManager armyManager;
     [Header("Terén")]
     [SerializeField] private TerrainTooltipUI terrainTooltipUI;
+    [Header("Podpůrná karta")]
+    [SerializeField] private SupportCardPanelUI supportCardPanelUI;
+    [SerializeField] private Button cardSlotButton;      // celé políčko (+ / karta)
+    [SerializeField] private GameObject cardSlotPlus;    // "+" v prázdném slotu
+    [SerializeField] private Image cardSlotImage;        // obrázek vybrané karty
+    [SerializeField] private Button removeCardButton;    // křížek pro zrušení karty
+
+    // Karta vybraná pro tuto bitvu (null = bez karty).
+    private SupportCardData selectedCard;
     // Právě otevřená bitva.
     private BattleData activeBattle;
 
@@ -62,6 +71,11 @@ public class BattlePanelUI : MonoBehaviour
         if (experiencedSoldiersSlider != null)
             experiencedSoldiersSlider.onValueChanged.AddListener(
                 UpdateExperiencedSoldiersText);
+        if (cardSlotButton != null)
+            cardSlotButton.onClick.AddListener(OnCardSlotClicked);
+
+        if (removeCardButton != null)
+            removeCardButton.onClick.AddListener(OnRemoveCardClicked);
     }
 
 
@@ -137,6 +151,9 @@ public class BattlePanelUI : MonoBehaviour
         if (terrainTooltipUI != null)
         {
             terrainTooltipUI.SetTerrain(battle.Terrain);
+            // Nová bitva začíná bez karty.
+            selectedCard = null;
+            RefreshCardSlot();
         }
         // Nastavení nadpisu.
         if (battleTypeText != null)
@@ -160,6 +177,11 @@ public class BattlePanelUI : MonoBehaviour
     // Zavření panelu bez ukončení bitvy.
     public void ClosePanel()
     {
+        // Pokud je zrovna otevřený výběr karty, zavřeme i ten.
+        if (supportCardPanelUI != null)
+            supportCardPanelUI.CloseIfSelecting();
+
+        selectedCard = null;
         if (terrainTooltipUI != null)
             terrainTooltipUI.HideTooltip();
         
@@ -196,7 +218,8 @@ public class BattlePanelUI : MonoBehaviour
             militarySupplies,
             humanitarianSupplies,
             ordinarySoldiers,
-            experiencedSoldiers
+            experiencedSoldiers,
+            selectedCard
         );
 
         if (success)
@@ -401,5 +424,59 @@ public class BattlePanelUI : MonoBehaviour
         if (experiencedSoldiersSlider != null)
             experiencedSoldiersSlider.onValueChanged.RemoveListener(
                 UpdateExperiencedSoldiersText);
+        if (cardSlotButton != null)
+            cardSlotButton.onClick.RemoveListener(OnCardSlotClicked);
+
+        if (removeCardButton != null)
+            removeCardButton.onClick.RemoveListener(OnRemoveCardClicked);
+    }
+    // Klik na slot: otevře panel výběru karty.
+    private void OnCardSlotClicked()
+    {
+        if (activeBattle == null || supportCardPanelUI == null)
+            return;
+
+        supportCardPanelUI.OpenForSelection(
+            activeBattle.Terrain,
+            selectedCard,
+            OnCardChosen
+        );
+    }
+
+
+    // Panel výběru vrátil kartu.
+    private void OnCardChosen(SupportCardData card)
+    {
+        selectedCard = card;
+        RefreshCardSlot();
+    }
+
+
+    // Zrušení karty: bitva bude bez podpory.
+    private void OnRemoveCardClicked()
+    {
+        selectedCard = null;
+        RefreshCardSlot();
+    }
+
+
+    // Slot ukazuje "+" (bez karty), nebo obrázek vybrané karty.
+    private void RefreshCardSlot()
+    {
+        bool hasCard = selectedCard != null;
+
+        if (cardSlotPlus != null)
+            cardSlotPlus.SetActive(!hasCard);
+
+        if (cardSlotImage != null)
+        {
+            cardSlotImage.gameObject.SetActive(hasCard);
+
+            if (hasCard)
+                cardSlotImage.sprite = selectedCard.CardImage;
+        }
+
+        if (removeCardButton != null)
+            removeCardButton.gameObject.SetActive(hasCard);
     }
 }

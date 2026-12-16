@@ -1,10 +1,15 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Panel s přehledem podpůrných karet (mřížka vlevo, detail vpravo).
-// Tento skript patří na objekt, který je VŽDY aktivní (SupportCardUI).
+// Panel s podpůrnými kartami (mřížka vlevo, detail vpravo).
+// Funguje ve dvou režimech:
+//  - PŘEHLED: hráč si karty jen prohlíží.
+//  - VÝBĚR: panel se otevřel z bitvy, v detailu se ukáže tlačítko "Vybrat"
+//    a po jeho stisku se karta vrátí do panelu bitvy.
+// Skript patří na objekt, který je VŽDY aktivní (SupportCard).
 // Zapíná a vypíná se jen panelRoot.
 public class SupportCardPanelUI : MonoBehaviour
 {
@@ -31,17 +36,38 @@ public class SupportCardPanelUI : MonoBehaviour
     [SerializeField] private TMP_Text effectText;
     [SerializeField] private TMP_Text cooldownInfoText;
 
-    // Právě vytvořené dlaždice a vybraná karta.
+    [Header("Výběr karty do bitvy")]
+    // Tlačítko "Vybrat" (zobrazuje se jen v režimu výběru).
+    [SerializeField] private Button selectButton;
+    // Nepovinné: informace, jestli se v bitvě uplatní terénní bonus karty.
+    [SerializeField] private TMP_Text terrainBonusInfoText;
+
+    // Dlaždice a vybraná karta.
     private readonly List<SupportCardTileUI> tiles =
         new List<SupportCardTileUI>();
 
     private SupportCardData selectedCard;
+
+    // Stav režimu výběru.
+    private bool isSelectionMode;
+    private TerrainData battleTerrain;
+    private Action<SupportCardData> onCardSelected;
 
 
     private void Awake()
     {
         if (panelRoot != null)
             panelRoot.SetActive(false);
+
+        if (selectButton != null)
+            selectButton.onClick.AddListener(OnSelectClicked);
+    }
+
+
+    private void OnDestroy()
+    {
+        if (selectButton != null)
+            selectButton.onClick.RemoveListener(OnSelectClicked);
     }
 
 
@@ -59,8 +85,38 @@ public class SupportCardPanelUI : MonoBehaviour
     }
 
 
-    // Otevření přehledu (volá tlačítko v horní liště).
+    // ---------- Otevírání a zavírání ----------
+
+    // Režim PŘEHLED (volá tlačítko v horní liště).
     public void OpenOverview()
+    {
+        isSelectionMode = false;
+        battleTerrain = null;
+        onCardSelected = null;
+
+        Open(null);
+    }
+
+
+    // Režim VÝBĚR (volá panel bitvy).
+    //  terrain      - terén bitvy (pro informaci o terénním bonusu),
+    //  currentCard  - karta, která je teď v bitvě vybraná (může být null),
+    //  callback     - zavolá se s vybranou kartou po stisku "Vybrat".
+    public void OpenForSelection(
+        TerrainData terrain,
+        SupportCardData currentCard,
+        Action<SupportCardData> callback)
+    {
+        isSelectionMode = true;
+        battleTerrain = terrain;
+        onCardSelected = callback;
+
+        Open(currentCard);
+    }
+
+
+    // Společná část otevření obou režimů.
+    private void Open(SupportCardData preselected)
     {
         if (supportCardManager == null)
         {
@@ -71,7 +127,7 @@ public class SupportCardPanelUI : MonoBehaviour
             return;
         }
 
-        selectedCard = null;
+        selectedCard = preselected;
 
         panelRoot.SetActive(true);
 
@@ -83,19 +139,40 @@ public class SupportCardPanelUI : MonoBehaviour
     public void ClosePanel()
     {
         panelRoot.SetActive(false);
+
         selectedCard = null;
+        isSelectionMode = false;
+        battleTerrain = null;
+        onCardSelected = null;
     }
 
 
-    // Tlačítko v liště: otevře, nebo zavře.
+    // Zavře panel jen pokud je v režimu výběru. Volá ho panel bitvy,
+    // když se zavře (bitva skončila, nebo ji hráč zavřel křížkem).
+    public void CloseIfSelecting()
+    {
+        if (isSelectionMode)
+            ClosePanel();
+    }
+
+
+    // Tlačítko v liště: otevře nebo zavře přehled.
+    // Během výběru karty do bitvy ho ignoruje.
     public void ToggleOverview()
     {
         if (panelRoot.activeSelf)
-            ClosePanel();
+        {
+            if (!isSelectionMode)
+                ClosePanel();
+        }
         else
+        {
             OpenOverview();
+        }
     }
 
+
+    // ---------- Mřížka karet ----------
 
     // Karty nebo cooldowny se změnily (např. uběhl den).
     private void OnCardsChanged()
@@ -148,6 +225,8 @@ public class SupportCardPanelUI : MonoBehaviour
     }
 
 
+    // ---------- Detail karty ----------
+
     // Aktualizace pravého sloupce podle vybrané karty.
     private void RefreshDetails()
     {
@@ -173,6 +252,44 @@ public class SupportCardPanelUI : MonoBehaviour
             : $"Doba obnovení: {selectedCard.CooldownDays} dní";
 
         BuildDetailSymbols();
+        RefreshTerrainInfo();
+        RefreshSelectButton(daysRemaining);
+    }
+
+
+    // Tlačítko "Vybrat": jen v režimu výběru a jen pro kartu,
+    // která není na cooldownu.
+    private void RefreshSelectButton(int daysRemaining)
+    {
+        if (selectButton == null)
+            return;
+
+        bool canSelect = isSelectionMode && daysRemaining <= 0;
+
+        selectButton.gameObject.SetActive(canSelect);
+    }
+
+
+    // Informace o terénním bonusu v této bitvě (jen v režimu výběru
+    // a jen u karet, které mají nějaký terénní bonus).
+    private void RefreshTerrainInfo()
+    {
+        if (terrainBonusInfoText == null)
+            return;
+
+        bool show =
+            isSelectionMode &&
+            selectedCard.BonusTerrains.Count > 0;
+
+        terrainBonusInfoText.gameObject.SetActive(show);
+
+        if (!show)
+            return;
+
+        terrainBonusInfoText.text =
+            selectedCard.HasTerrainBonus(battleTerrain)
+            ? "Na tomto terénu platí i terénní bonus karty."
+            : "Na tomto terénu platí jen obecné bonusy karty.";
     }
 
 
@@ -190,5 +307,27 @@ public class SupportCardPanelUI : MonoBehaviour
             Image icon = Instantiate(detailSymbolPrefab, detailSymbolsParent);
             icon.sprite = terrain.terrainIcon;
         }
+    }
+
+
+    // ---------- Výběr ----------
+
+    // Hráč stiskl "Vybrat": vrátíme kartu panelu bitvy a zavřeme panel.
+    private void OnSelectClicked()
+    {
+        if (!isSelectionMode || selectedCard == null)
+            return;
+
+        // Pojistka: karta na cooldownu se vybrat nedá.
+        if (!supportCardManager.IsAvailable(selectedCard))
+            return;
+
+        // Callback si uložíme dopředu, protože ClosePanel ho smaže.
+        Action<SupportCardData> callback = onCardSelected;
+        SupportCardData chosen = selectedCard;
+
+        ClosePanel();
+
+        callback?.Invoke(chosen);
     }
 }
